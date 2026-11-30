@@ -1,0 +1,41 @@
+# ユーザーフォームのレイアウト双子ファイル (forms/<フォーム>.layout.txt) の検査。
+# Form layout twins: every form in forms/ has its <form>.layout.txt, and a
+# pull request that changes a .frx changes its twin too.
+#
+# .frx はエクスポートのたびに 4〜192 バイト変化するため、差分ではフォームが
+# 変わったかどうか分からない。双子ファイルは同じフォームなら毎回同一になる
+# (計測 26-11-26、lab D:\Tools\Claude\26-11-26 frx diff stamp vs controls)。
+# A .frx changes on every export, so its diff says nothing; the twin is
+# identical across exports of an unchanged form.
+#
+# 直し方 / Fix: Export-FormManifest.ps1 -Path <book> -OutDir forms -Form <name>
+# で双子を作り直す。デザインを変えていない .frx は git checkout で元に戻す。
+# tools/check_form_twins.py は VBA-Utilities scripts/check_form_twins.py の写し。
+name: form-twins
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  form_twins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # the check diffs the pull request against its base
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Self-test the form-twin check
+        run: python3 tools/test_check_form_twins.py
+      - name: Form layout twins
+        if: success() || failure()
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            python3 tools/check_form_twins.py --dir forms --base "origin/${{ github.base_ref }}"
+          else
+            python3 tools/check_form_twins.py --dir forms
+          fi

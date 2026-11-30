@@ -2,6 +2,8 @@
 *.bas  -text
 *.cls  -text
 *.frm  -text
+# Form layout twins (Export-FormManifest.ps1 writes CRLF), kept as written
+*.layout.txt -text
 
 # Excel book: binary (no diff / no eol conversion)
 *.xlsm binary
